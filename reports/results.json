@@ -1,0 +1,122 @@
+{
+  "lr": {
+    "model": "lr",
+    "description": "logistic regression, hand-built A-B features",
+    "temperature": 0.9702030103504692,
+    "val": {
+      "log_loss": 1.0218127257437641,
+      "accuracy": 0.4987959060806743,
+      "n": 3322
+    },
+    "test": {
+      "log_loss": 1.0243397823139877,
+      "accuracy": 0.48549207298833386,
+      "n": 3343
+    },
+    "test_uncalibrated": {
+      "log_loss": 1.0243817128605166,
+      "accuracy": 0.48549207298833386,
+      "n": 3343
+    }
+  },
+  "lgbm": {
+    "model": "lgbm",
+    "description": "LightGBM, hand-built features + TF-IDF SVD",
+    "temperature": 0.9966806520063372,
+    "val": {
+      "log_loss": 0.963279559410985,
+      "accuracy": 0.5282962071041541,
+      "n": 3322
+    },
+    "test": {
+      "log_loss": 0.9796582753158392,
+      "accuracy": 0.5186957822315286,
+      "n": 3343
+    },
+    "test_uncalibrated": {
+      "log_loss": 0.9796072691648714,
+      "accuracy": 0.5186957822315286,
+      "n": 3343
+    }
+  },
+  "prior": {
+    "model": "prior",
+    "description": "class frequencies",
+    "temperature": 1.6075419764204846,
+    "val": {
+      "log_loss": 1.0969989568464982,
+      "accuracy": 0.34557495484647804,
+      "n": 3322
+    },
+    "test": {
+      "log_loss": 1.095922363120146,
+      "accuracy": 0.35088244092132814,
+      "n": 3343
+    },
+    "test_uncalibrated": {
+      "log_loss": 1.0958490741134401,
+      "accuracy": 0.35088244092132814,
+      "n": 3343
+    }
+  },
+  "embed": {
+    "model": "embed",
+    "description": "LightGBM, + MiniLM sentence embeddings",
+    "temperature": 0.8985978530831336,
+    "val": {
+      "log_loss": 0.9618208265479252,
+      "accuracy": 0.535219747140277,
+      "n": 3322
+    },
+    "test": {
+      "log_loss": 0.9750519815008795,
+      "accuracy": 0.5252766975770267,
+      "n": 3343
+    },
+    "test_uncalibrated": {
+      "log_loss": 0.9750170524016054,
+      "accuracy": 0.5252766975770267,
+      "n": 3343
+    }
+  },
+  "embed_ids": {
+    "model": "embed_ids",
+    "description": "ablation: + model identity (not content-only)",
+    "temperature": 0.9233008665167155,
+    "val": {
+      "log_loss": 0.8828941988582807,
+      "accuracy": 0.5872968091511138,
+      "n": 3322
+    },
+    "test": {
+      "log_loss": 0.8933199431551213,
+      "accuracy": 0.585103200717918,
+      "n": 3343
+    },
+    "test_uncalibrated": {
+      "log_loss": 0.8939140719786535,
+      "accuracy": 0.585103200717918,
+      "n": 3343
+    }
+  },
+  "stack": {
+    "model": "stack",
+    "description": "blend of lgbm\u00d70.46, embed\u00d70.54",
+    "temperature": 0.960655778784265,
+    "val": {
+      "log_loss": 0.9572547153047338,
+      "accuracy": 0.5385310054184227,
+      "n": 3322
+    },
+    "test": {
+      "log_loss": 0.9727004821271091,
+      "accuracy": 0.5285671552497756,
+      "n": 3343
+    },
+    "test_uncalibrated": {
+      "log_loss": 0.9723062242516464,
+      "accuracy": 0.5285671552497756,
+      "n": 3343
+    }
+  }
+}

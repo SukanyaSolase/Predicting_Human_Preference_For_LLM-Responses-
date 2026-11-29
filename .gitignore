@@ -1,0 +1,19 @@
+# Python environment (rebuild with: pip install -r requirements.txt)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Dataset and caches (gated dataset: download from Hugging Face instead)
+data/
+
+# Large saved model files (predictions .npy are kept)
+reports/preds/*_booster.txt
+reports/**/preds/*_booster.txt
+
+# macOS
+.DS_Store
+
+# Fake-data smoke-test outputs (regenerate with --synthetic N)
+reports/synthetic/
+reports/synthetic_deberta/
