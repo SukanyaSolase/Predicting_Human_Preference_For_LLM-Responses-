@@ -13,4 +13,4 @@ pytest>=8
 torch>=2.9
 transformers>=5.24
 sentencepiece>=0.2.3
-protobuf>=6
+protobuf>=7.36
