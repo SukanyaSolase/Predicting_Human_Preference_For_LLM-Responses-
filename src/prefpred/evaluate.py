@@ -18,6 +18,8 @@ def metrics(y, p) -> dict:
     return {
         "log_loss": float(log_loss(y, p, labels=[0, 1, 2])),
         "accuracy": float(accuracy_score(y, p.argmax(1))),
+        # A vs B accuracy on decisive battles (ties removed): pick the likelier of A/B
+        "accuracy_no_ties": float(np.mean(p[np.asarray(y) != 2][:, :2].argmax(1) == np.asarray(y)[np.asarray(y) != 2])),
         "n": int(len(y)),
     }
 

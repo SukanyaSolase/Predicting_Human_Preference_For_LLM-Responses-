@@ -1,0 +1,61 @@
+rows: 32958  train(aug) 52586  val 3322  test 3343
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/198 [00:00<?, ?it/s]Loading weights:   2%|▏         | 3/198 [00:00<00:16, 11.92it/s]Loading weights: 100%|██████████| 198/198 [00:00<00:00, 713.53it/s]
+[transformers] [1mDebertaV2ForSequenceClassification LOAD REPORT[0m from: microsoft/deberta-v3-base
+Key                                     | Status     | 
+----------------------------------------+------------+-
+lm_predictions.lm_head.LayerNorm.weight | UNEXPECTED | 
+lm_predictions.lm_head.dense.bias       | UNEXPECTED | 
+lm_predictions.lm_head.LayerNorm.bias   | UNEXPECTED | 
+mask_predictions.LayerNorm.bias         | UNEXPECTED | 
+lm_predictions.lm_head.bias             | UNEXPECTED | 
+mask_predictions.classifier.bias        | UNEXPECTED | 
+mask_predictions.classifier.weight      | UNEXPECTED | 
+mask_predictions.dense.bias             | UNEXPECTED | 
+mask_predictions.LayerNorm.weight       | UNEXPECTED | 
+lm_predictions.lm_head.dense.weight     | UNEXPECTED | 
+mask_predictions.dense.weight           | UNEXPECTED | 
+classifier.weight                       | MISSING    | 
+pooler.dense.bias                       | MISSING    | 
+pooler.dense.weight                     | MISSING    | 
+classifier.bias                         | MISSING    | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+epoch 0 step 0/6574 loss 1.0847
+epoch 0 step 200/6574 loss 1.0694
+epoch 0 step 400/6574 loss 1.0841
+epoch 0 step 600/6574 loss 1.1149
+epoch 0 step 800/6574 loss 1.0558
+epoch 0 step 1000/6574 loss 1.1857
+epoch 0 step 1200/6574 loss 1.0696
+epoch 0 step 1400/6574 loss 1.2142
+epoch 0 step 1600/6574 loss 1.0015
+epoch 0 step 1800/6574 loss 1.0254
+epoch 0 step 2000/6574 loss 0.9103
+epoch 0 step 2200/6574 loss 1.0429
+epoch 0 step 2400/6574 loss 1.0777
+epoch 0 step 2600/6574 loss 0.9541
+epoch 0 step 2800/6574 loss 1.0370
+epoch 0 step 3000/6574 loss 1.0815
+epoch 0 step 3200/6574 loss 0.9605
+epoch 0 step 3400/6574 loss 1.1062
+epoch 0 step 3600/6574 loss 1.1732
+epoch 0 step 3800/6574 loss 1.1150
+epoch 0 step 4000/6574 loss 1.2523
+epoch 0 step 4200/6574 loss 1.0054
+epoch 0 step 4400/6574 loss 1.0633
+epoch 0 step 4600/6574 loss 1.1066
+epoch 0 step 4800/6574 loss 0.9764
+epoch 0 step 5000/6574 loss 0.9593
+epoch 0 step 5200/6574 loss 1.2809
+epoch 0 step 5400/6574 loss 0.9516
+epoch 0 step 5600/6574 loss 0.9888
+epoch 0 step 5800/6574 loss 1.1173
+epoch 0 step 6000/6574 loss 1.0623
+epoch 0 step 6200/6574 loss 1.0099
+epoch 0 step 6400/6574 loss 1.0663
+epoch 0 val log loss 1.0030
+[deberta] test log loss 0.9954  acc 0.5112  (T=1.05)
+done in 5491s -> /content/project/reports/results.md

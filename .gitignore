@@ -17,3 +17,7 @@ reports/**/preds/*_booster.txt
 # Fake-data smoke-test outputs (regenerate with --synthetic N)
 reports/synthetic/
 reports/synthetic_deberta/
+
+# Colab upload bundle (rebuild from the project when needed)
+colab_bundle.zip
+colab_bundle/

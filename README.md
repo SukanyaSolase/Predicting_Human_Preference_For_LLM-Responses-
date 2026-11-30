@@ -18,14 +18,38 @@ hf auth login        # then accept the dataset terms on its Hugging Face page (i
 ```bash
 python scripts/analyze.py                  # -> reports/feature_analysis.md + figures
 python scripts/train.py --model all        # prior, lr, lgbm, embed, embed_ids, stack -> reports/results.md
-python scripts/train.py --model deberta --hf-model microsoft/deberta-v3-small   # optional, best on a GPU
-# on an 8 GB Mac (MPS) use the small-memory settings (~2-3 h per epoch on the full data):
-python scripts/train.py --model deberta --hf-model microsoft/deberta-v3-xsmall --max-len 256 --batch-size 4 --grad-accum 4 --epochs 1
+python scripts/train.py --model deberta --hf-model microsoft/deberta-v3-base --max-len 384 --batch-size 8 --grad-accum 2 --epochs 1   # optional, needs a GPU
 python scripts/train.py --model stack      # re-blend once deberta predictions exist
 pytest -q                                  # unit tests (offline, synthetic data)
 ```
+DeBERTa runs out of memory on an 8 GB Mac; use `notebooks/colab_deberta.ipynb` on a free Colab T4 GPU (~1.5 h),
+then copy its `reports/` back and run `--model stack`.
+
 `--sample N` subsamples for quick runs. `--synthetic N` runs fully offline on fake data
 (outputs go to `reports/synthetic/`).
+
+## Results
+Held-out test set: 3,343 battles, no prompt shared with training. Full table: [`reports/results.md`](reports/results.md).
+
+| model | test log loss ↓ | accuracy (A / B / tie) | accuracy, no ties |
+|---|---|---|---|
+| class frequencies (baseline) | 1.096 | 35.1% | 50.0% |
+| logistic regression, hand-built features | 1.024 | 48.6% | 68.3% |
+| LightGBM, hand-built features | 0.980 | 51.9% | 70.8% |
+| LightGBM + MiniLM embeddings | 0.975 | 52.5% | 72.2% |
+| DeBERTa-v3-base, fine-tuned 1 epoch | 0.995 | 51.1% | 68.6% |
+| **blend: LightGBM + embeddings + DeBERTa** (best text-only) | **0.964** | **53.7%** | **72.1%** |
+| ablation: + which chatbot wrote each answer | 0.893 | 58.5% | 78.4% |
+
+Simply picking the longer answer gets 65.4% on battles without a tie.
+
+**Findings** (details in [`reports/feature_analysis.md`](reports/feature_analysis.md))
+- **Length wins.** A much longer answer wins 71% of decisive battles; a much shorter one wins 29%.
+- Structure (numbered lists, bullets, code blocks) and overlap with the prompt help a little; **refusals lose**.
+- **Ties are hard to predict**: they're 29% of battles and most common when both answers are very similar.
+- A fine-tuned DeBERTa reading the text did *not* beat the length/format features on its own, but it adds a little in the blend.
+- Knowing which chatbot wrote the answer adds much more than any content feature (log loss 0.964 → 0.893).
+- Position bias is small: A wins 35.8%, B 35.1%.
 
 ## Approach
 | Step | What |

@@ -60,14 +60,14 @@ def finish(name, sp: Splits, p_val, p_test, results, desc):
 def write_markdown(results: dict):
     lines = [
         "# Results (held-out test set)", "",
-        "Log loss is the main metric (lower is better). Predictions are averaged over the A/B and swapped B/A order, then temperature-calibrated on the validation set.", "",
-        "| model | description | test log loss | test accuracy | val log loss | n test |",
-        "|---|---|---|---|---|---|",
+        "Log loss is the main metric (lower is better). Predictions are averaged over the A/B and swapped B/A order, then temperature-calibrated on the validation set. \"Accuracy, no ties\" picks A or B on battles that had a winner (coin flip = 0.50).", "",
+        "| model | description | test log loss | test accuracy | accuracy, no ties | val log loss | n test |",
+        "|---|---|---|---|---|---|---|",
     ]
     for r in sorted(results.values(), key=lambda r: r["test"]["log_loss"]):
         lines.append(
             f"| {r['model']} | {r['description']} | {r['test']['log_loss']:.4f} | {r['test']['accuracy']:.4f} "
-            f"| {r['val']['log_loss']:.4f} | {r['test']['n']} |"
+            f"| {r['test'].get('accuracy_no_ties', float('nan')):.4f} | {r['val']['log_loss']:.4f} | {r['test']['n']} |"
         )
     (REPORTS / "results.md").write_text("\n".join(lines) + "\n")
 

@@ -11,7 +11,8 @@
     "test": {
       "log_loss": 1.0243397823139877,
       "accuracy": 0.48549207298833386,
-      "n": 3343
+      "n": 3343,
+      "accuracy_no_ties": 0.6825734980826587
     },
     "test_uncalibrated": {
       "log_loss": 1.0243817128605166,
@@ -31,7 +32,8 @@
     "test": {
       "log_loss": 0.9796582753158392,
       "accuracy": 0.5186957822315286,
-      "n": 3343
+      "n": 3343,
+      "accuracy_no_ties": 0.7077119727311462
     },
     "test_uncalibrated": {
       "log_loss": 0.9796072691648714,
@@ -51,7 +53,8 @@
     "test": {
       "log_loss": 1.095922363120146,
       "accuracy": 0.35088244092132814,
-      "n": 3343
+      "n": 3343,
+      "accuracy_no_ties": 0.4997869620792501
     },
     "test_uncalibrated": {
       "log_loss": 1.0958490741134401,
@@ -71,7 +74,8 @@
     "test": {
       "log_loss": 0.9750519815008795,
       "accuracy": 0.5252766975770267,
-      "n": 3343
+      "n": 3343,
+      "accuracy_no_ties": 0.722198551342139
     },
     "test_uncalibrated": {
       "log_loss": 0.9750170524016054,
@@ -91,7 +95,8 @@
     "test": {
       "log_loss": 0.8933199431551213,
       "accuracy": 0.585103200717918,
-      "n": 3343
+      "n": 3343,
+      "accuracy_no_ties": 0.783979548359608
     },
     "test_uncalibrated": {
       "log_loss": 0.8939140719786535,
@@ -101,21 +106,43 @@
   },
   "stack": {
     "model": "stack",
-    "description": "blend of lgbm\u00d70.46, embed\u00d70.54",
-    "temperature": 0.960655778784265,
+    "description": "blend of lgbm\u00d70.33, embed\u00d70.42, deberta\u00d70.25",
+    "temperature": 0.8555773576555414,
     "val": {
-      "log_loss": 0.9572547153047338,
-      "accuracy": 0.5385310054184227,
+      "log_loss": 0.9504598380327961,
+      "accuracy": 0.5394340758579169,
       "n": 3322
     },
     "test": {
-      "log_loss": 0.9727004821271091,
-      "accuracy": 0.5285671552497756,
-      "n": 3343
+      "log_loss": 0.9635200429463628,
+      "accuracy": 0.536643733173796,
+      "n": 3343,
+      "accuracy_no_ties": 0.7213463996591394
     },
     "test_uncalibrated": {
-      "log_loss": 0.9723062242516464,
-      "accuracy": 0.5285671552497756,
+      "log_loss": 0.9643664753182768,
+      "accuracy": 0.536643733173796,
+      "n": 3343
+    }
+  },
+  "deberta": {
+    "model": "deberta",
+    "description": "fine-tuned microsoft/deberta-v3-base cross-encoder",
+    "temperature": 1.0483005168052406,
+    "val": {
+      "log_loss": 0.9951727577697025,
+      "accuracy": 0.5198675496688742,
+      "n": 3322
+    },
+    "test": {
+      "log_loss": 0.9954137640816902,
+      "accuracy": 0.5112174693389171,
+      "n": 3343,
+      "accuracy_no_ties": 0.6864081806561568
+    },
+    "test_uncalibrated": {
+      "log_loss": 0.9956194197413708,
+      "accuracy": 0.5112174693389171,
       "n": 3343
     }
   }
