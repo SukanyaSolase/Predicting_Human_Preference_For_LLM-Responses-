@@ -20,10 +20,14 @@ python scripts/analyze.py                  # -> reports/feature_analysis.md + fi
 python scripts/train.py --model all        # prior, lr, lgbm, embed, embed_ids, stack -> reports/results.md
 python scripts/train.py --model deberta --hf-model microsoft/deberta-v3-base --max-len 384 --batch-size 8 --grad-accum 2 --epochs 1   # optional, needs a GPU
 python scripts/train.py --model stack      # re-blend once deberta predictions exist
+python scripts/train.py --model reward_lr embed_rm stack   # reward-model features (GPU recommended)
+python scripts/diagnose.py                 # bootstrap CIs, paired comparisons, error analysis (CPU)
 pytest -q                                  # unit tests (offline, synthetic data)
 ```
 DeBERTa runs out of memory on an 8 GB Mac; use `notebooks/colab_deberta.ipynb` on a free Colab T4 GPU (~1.5 h),
 then copy its `reports/` back and run `--model stack`.
+The reward-model experiments and diagnostics run end to end in `notebooks/colab_experiments.ipynb` (clones this repo,
+keeps caches in Google Drive).
 
 `--sample N` subsamples for quick runs. `--synthetic N` runs fully offline on fake data
 (outputs go to `reports/synthetic/`).
@@ -51,6 +55,22 @@ Simply picking the longer answer gets 65.4% on battles without a tie.
 - Knowing which chatbot wrote the answer adds much more than any content feature (log loss 0.964 → 0.893).
 - Position bias is small: A wins 35.8%, B 35.1%.
 
+## Robustness and error analysis
+`scripts/diagnose.py` checks whether the results hold up:
+- **Bootstrap confidence intervals** (2,000 resamples of the test set) for log loss and accuracy of every model
+  → `reports/significance.md`.
+- **Paired comparisons** against the best content-only model: every model is scored on the same resampled rows,
+  giving a CI and two-sided p-value for each difference (e.g. is the blend *really* better than LightGBM?).
+- **Error analysis** → `reports/error_analysis.md`: per-class precision/recall, accuracy on the most confident
+  X% of battles (coverage curve), how the model handles ties, and the most confident mistakes with their text.
+
+## Reward-model features
+`src/prefpred/reward.py` scores each (prompt, response) with an off-the-shelf reward model
+(`OpenAssistant/reward-model-deberta-v3-large-v2`, trained on separate human-preference data; not fine-tuned here).
+Features: score of A and B, A−B, |A−B|, min and max (the last three help with ties). Scores are cached per text pair.
+- `reward_lr`: logistic regression on the reward scores alone (does an independent quality judge transfer to Arena votes?)
+- `embed_rm`: LightGBM on hand-built features + MiniLM embeddings + reward scores; added to the blend.
+
 ## Approach
 | Step | What |
 |---|---|
@@ -68,5 +88,4 @@ Model names are **not** used by the content models (#1–3, #5); #4 adds them to
 ## Ideas to go further
 - Larger cross-encoders (DeBERTa-v3-base/large) or LoRA on a small LLM (e.g. Gemma-2B, Llama-3-8B) on a GPU.
 - Add the larger `lmsys-arena-human-preference-55k` (Kaggle) data for training.
-- Reward-model scores (an off-the-shelf reward model's score for each response) as features.
 - Train with label smoothing for ties; per-language models.

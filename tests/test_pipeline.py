@@ -68,3 +68,58 @@ def test_lgbm_beats_prior_on_synthetic():
     y = s["test"]["label"]
     assert np.allclose(p.sum(1), 1)
     assert log_loss(y, p, labels=[0, 1, 2]) < log_loss(y, np.tile(prior, (len(y), 1)), labels=[0, 1, 2]) - 0.02
+
+
+def test_reward_features_antisymmetric_and_cached(tmp_path):
+    from prefpred import reward as R
+
+    df = D.synthetic(200)
+    calls = []
+    base = R.synthetic_scorer()
+
+    def scorer(p, r):
+        calls.append(len(r))
+        return base(p, r)
+
+    scorer.batch_size = 64
+    cache = tmp_path / "rm.parquet"
+    f = R.pair_features(df, "fake", scorer=scorer, cache_path=cache)
+    fs = R.pair_features(D.swap(df), "fake", scorer=scorer, cache_path=cache)
+    assert np.allclose(f["rm_diff"], -fs["rm_diff"])
+    assert np.allclose(f["rm_abs_diff"], fs["rm_abs_diff"])
+    n_scored = sum(calls)
+    assert n_scored <= 2 * len(df)  # swapped copy was served from the cache
+    R.pair_features(df, "fake", scorer=scorer, cache_path=cache)
+    assert sum(calls) == n_scored
+
+
+def test_bootstrap_and_paired_comparison():
+    from prefpred import stats as S
+
+    rng = np.random.default_rng(0)
+    y = rng.integers(0, 3, 600)
+    good = np.full((600, 3), 0.15)
+    good[np.arange(600), y] = 0.7
+    bad = np.full((600, 3), 1 / 3)
+    t = S.bootstrap_table(y, {"good": good, "bad": bad}, n_boot=300)
+    assert t.loc[0, "model"] == "good"
+    assert (t["log_loss_lo"] <= t["log_loss"]).all() and (t["log_loss"] <= t["log_loss_hi"]).all()
+    c = S.paired_comparison(y, {"good": good, "bad": bad}, ref="good", n_boot=300)
+    assert c.loc[0, "log_loss_lo"] > 0 and c.loc[0, "log_loss_p"] < 0.01
+
+
+def test_coverage_curve_monotone_on_informative_model():
+    from prefpred import errors as ER
+
+    rng = np.random.default_rng(1)
+    y = rng.integers(0, 2, 1000)
+    conf = rng.uniform(0.5, 1.0, 1000)
+    correct = rng.random(1000) < conf
+    pred = np.where(correct, y, 1 - y)
+    p = np.zeros((1000, 3))
+    p[np.arange(1000), pred] = conf * 0.9
+    p[np.arange(1000), 1 - pred] = (1 - conf) * 0.9
+    p[:, 2] = 0.1
+    c = ER.coverage_curve(y, p)
+    assert c["accuracy"].iloc[0] > c["accuracy"].iloc[-1]
+    assert len(ER.per_class(y, p)) == 3

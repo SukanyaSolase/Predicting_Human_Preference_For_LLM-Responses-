@@ -5,6 +5,7 @@ Examples
     python scripts/train.py --model lgbm --sample 5000  # quick run
     python scripts/train.py --model deberta --sample 4000 --hf-model microsoft/deberta-v3-xsmall
     python scripts/train.py --model all --synthetic 3000  # offline smoke test
+    python scripts/train.py --model reward_lr embed_rm stack   # reward-model features (GPU recommended)
 """
 from __future__ import annotations
 
@@ -30,6 +31,8 @@ REPORTS = ROOT / "reports"
 FIG = REPORTS / "figures"
 RESULTS = REPORTS / "results.json"
 BASIC = ["prior", "lr", "lgbm", "embed", "embed_ids"]
+REWARD = ["reward_lr", "embed_rm"]  # need the reward model; not part of "all" (slow without a GPU)
+STACK_CANDIDATES = ("lgbm", "embed", "embed_rm", "deberta")
 
 
 def lr_columns(X: pd.DataFrame) -> list[str]:
@@ -75,12 +78,14 @@ def write_markdown(results: dict):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", nargs="+", default=["all"],
-                    choices=BASIC + ["deberta", "stack", "all"])
+                    choices=BASIC + REWARD + ["deberta", "stack", "all"])
     ap.add_argument("--hf-model", default="microsoft/deberta-v3-small")
     ap.add_argument("--epochs", type=int, default=2)
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--grad-accum", type=int, default=2)
     ap.add_argument("--max-len", type=int, default=512)
+    ap.add_argument("--rm-model", default=None, help="reward model for reward_lr/embed_rm (default: OpenAssistant DeBERTa-v3-large)")
+    ap.add_argument("--rm-batch-size", type=int, default=16)
     add_data_args(ap)
     ap.add_argument("--out", default=None, help="reports dir (default reports/, or reports/synthetic/)")
     args = ap.parse_args()
@@ -98,7 +103,7 @@ def main():
     y_tr, y_val = sp.train["label"].values, sp.val["label"].values
 
     X = None
-    if any(m in todo for m in ("lr", "lgbm", "embed", "embed_ids")):
+    if any(m in todo for m in ("lr", "lgbm", "embed", "embed_ids", "embed_rm")):
         X = hand_features(sp)
         print(f"hand features: {X['train'].shape[1]} columns ({time.time() - t0:.0f}s)", flush=True)
 
@@ -123,7 +128,8 @@ def main():
     if "lgbm" in todo:
         run_lgbm("lgbm", X, "LightGBM, hand-built features + TF-IDF SVD")
 
-    if "embed" in todo or "embed_ids" in todo:
+    XE = None
+    if any(m in todo for m in ("embed", "embed_ids", "embed_rm")):
         from prefpred.embeddings import pair_features
 
         XE = {k: pd.concat([X[k], pair_features(v)], axis=1) for k, v in sp.frames().items()}
@@ -135,6 +141,24 @@ def main():
             names = counts[counts >= 20].index.tolist()
             XI = {k: pd.concat([XE[k], model_identity(v, names)], axis=1) for k, v in sp.frames().items()}
             run_lgbm("embed_ids", XI, "ablation: + model identity (not content-only)")
+
+    if any(m in todo for m in REWARD):
+        from prefpred import reward as R
+
+        rm_name = "synthetic-scorer" if args.synthetic else (args.rm_model or R.MODEL_NAME)
+        scorer = R.synthetic_scorer() if args.synthetic else None
+        XR = {k: R.pair_features(v, rm_name, scorer=scorer, batch_size=args.rm_batch_size)
+              for k, v in sp.frames().items()}
+        print(f"reward scores ready ({time.time() - t0:.0f}s)", flush=True)
+        if "reward_lr" in todo:
+            cols = R.RM_LR_COLUMNS
+            m = M.logistic().fit(XR["train"][cols], y_tr)
+            pv = M.symmetric_proba(m, XR["val"][cols], XR["val_sw"][cols])
+            pt = M.symmetric_proba(m, XR["test"][cols], XR["test_sw"][cols])
+            finish("reward_lr", sp, pv, pt, results, f"logistic regression on {rm_name.split('/')[-1]} scores only (no fine-tuning)")
+        if "embed_rm" in todo:
+            XER = {k: pd.concat([XE[k], XR[k]], axis=1) for k in XE}
+            run_lgbm("embed_rm", XER, "LightGBM, + MiniLM embeddings + reward-model scores")
 
     if "deberta" in todo:
         from prefpred.finetune import CrossEncoder
@@ -148,7 +172,7 @@ def main():
         finish("deberta", sp, pv, pt, results, f"fine-tuned {args.hf_model} cross-encoder")
 
     if "stack" in todo:
-        names = [n for n in ("lgbm", "embed", "deberta") if (PRED_DIR / f"{n}_val.npy").exists() and n in results]
+        names = [n for n in STACK_CANDIDATES if (PRED_DIR / f"{n}_val.npy").exists() and n in results]
         if len(names) >= 2:
             pv = [np.load(PRED_DIR / f"{n}_val.npy") for n in names]
             pt = [np.load(PRED_DIR / f"{n}_test.npy") for n in names]
@@ -156,7 +180,7 @@ def main():
             desc = "blend of " + ", ".join(f"{n}×{wi:.2f}" for n, wi in zip(names, w))
             finish("stack", sp, M.apply_blend(pv, w), M.apply_blend(pt, w), results, desc)
         else:
-            print("[stack] needs at least two of lgbm/embed/deberta; skipped")
+            print(f"[stack] needs at least two of {'/'.join(STACK_CANDIDATES)}; skipped")
 
     REPORTS.mkdir(exist_ok=True)
     RESULTS.write_text(json.dumps(results, indent=2))
